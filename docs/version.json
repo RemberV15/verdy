@@ -1,8 +1,12 @@
 {
- "vc": 22,
- "v": "1.22",
- "f": "Verdy-1.22.apk",
+ "vc": 23,
+ "v": "1.23",
+ "f": "Verdy-1.23.apk",
  "sz": 4574529,
- "sha": "0586cf97f244c35b129d09668e9482279636177a2a50412ecde1a77c959d892c",
- "txt": "Verdy ahora se actualiza sola al salir de ella, y puedes elegir si las actualizaciones las busca Verdy o las buscas tú."
+ "sha": "c31112ff4a47904e269b2f0d8ba17568b2ee3556b8bd9ababfcb96ef8feb7fc1",
+ "txt": "Las novedades de cada versión ahora son cortas y claras.",
+ "tec": [
+  "Novedades separadas: txt para todos y tec solo en tu cuenta.",
+  "Prueba de instalación sola al salir."
+ ]
 }
