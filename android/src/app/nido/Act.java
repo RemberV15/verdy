@@ -102,10 +102,10 @@ class Act {
   }
   static NotificationManager canal(Context c) { NotificationManager nm = c.getSystemService(NotificationManager.class); nm.createNotificationChannel(new NotificationChannel(CH, "Actualizaciones de Verdy", NotificationManager.IMPORTANCE_DEFAULT)); return nm; }
 
-  /** En segundo plano, cada seis horas: busca, descarga con wifi y, si Verdy está cerrada, se instala sola. */
+  /** En segundo plano, cada hora: busca, descarga con wifi y, si Verdy está cerrada, se instala sola. */
   static void busca(Context c) {
     SharedPreferences sp = c.getSharedPreferences("act", 0); long t = System.currentTimeMillis();
-    if (Math.abs(t - sp.getLong("t", 0)) < 21600000L) return;
+    if (Math.abs(t - sp.getLong("t", 0)) < 3300000L) return;
     try {
       JSONObject o = new JSONObject(info()); int vc = o.getInt("vc");
       if (vc > mia(c)) {
@@ -115,8 +115,10 @@ class Act {
           if (r.equals("incompleto")) return; // se vuelve a intentar en el próximo turno
           lista = r.isEmpty();
         }
+        // Recién salió de Verdy (quizá está eligiendo una foto): se espera al próximo turno.
+        if (lista && !Main.visible && t - Main.oculta <= 180000L) return;
         // Una sola vez por versión: si el teléfono pide confirmar, queda el aviso.
-        if (lista && Build.VERSION.SDK_INT >= 31 && !Main.visible && c.getPackageManager().canRequestPackageInstalls() && sp.getInt("sola", 0) < vc) {
+        if (lista && Build.VERSION.SDK_INT >= 31 && !Main.visible && t - Main.oculta > 180000L && c.getPackageManager().canRequestPackageInstalls() && sp.getInt("sola", 0) < vc) {
           sp.edit().putInt("sola", vc).putLong("t", t).putString("nom", o.optString("v")).commit();
           instala(c);
           return;

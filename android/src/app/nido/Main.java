@@ -99,8 +99,8 @@ public class Main extends Activity {
     if (r.length > 0 && r[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) voice.start(); else voice.send("error", "9");
   }
 
-  static volatile boolean visible;
-  @Override protected void onPause() { super.onPause(); visible = false; if (voice != null && !asking) voice.cancel(); }
+  static volatile boolean visible; static volatile long oculta;
+  @Override protected void onPause() { super.onPause(); visible = false; oculta = System.currentTimeMillis(); if (voice != null && !asking) voice.cancel(); }
   @Override protected void onResume() { super.onResume(); visible = true; asking = false; told(); }
   @Override protected void onDestroy() { if (voice != null) voice.close(); super.onDestroy(); }
 

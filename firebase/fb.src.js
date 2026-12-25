@@ -6,6 +6,7 @@ const rnd = () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getR
 window.VFB = config => {
   const app = initializeApp(config);
   const auth = initializeAuth(app, {persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]});
+  auth.languageCode = 'es'; // los correos de Firebase llegan en español
   const db = initializeFirestore(app, {ignoreUndefinedProperties: true, localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})});
   if (config.emu) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', {disableWarnings: true}); connectFirestoreEmulator(db, '127.0.0.1', 8080); }
   const uid = () => auth.currentUser.uid, prof = () => doc(db, 'users', uid(), 'meta', 'profile'), fam = f => doc(db, 'families', f), mem = (f, u) => doc(db, 'families', f, 'members', u);

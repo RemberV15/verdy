@@ -1,8 +1,8 @@
 {
- "vc": 16,
- "v": "1.16",
- "f": "Verdy-1.16.apk",
+ "vc": 17,
+ "v": "1.17",
+ "f": "Verdy-1.17.apk",
  "sz": 4570433,
- "sha": "ca6659ef1d2d78dee466ed16cc88df003acb512ae591eb69a7683dfb286c1cb6",
- "txt": "Ventana de actualizaciones en Mi cuenta. Desde esta versión, Verdy se descarga y se instala sola cuando la tienes cerrada."
+ "sha": "bee98d9716c081072016a4b5edc9021c4905d904ce9130c8366de1ab46fb34e6",
+ "txt": "Mi cuenta ahora son tarjetas ordenadas, tarjeta de actualización en Inicio y ventana para recuperar la contraseña."
 }
