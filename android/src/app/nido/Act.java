@@ -1,0 +1,110 @@
+package app.nido;
+import android.app.*;
+import android.content.*;
+import android.content.pm.*;
+import android.os.Build;
+import java.io.*;
+import java.net.*;
+import java.security.MessageDigest;
+import java.util.*;
+import org.json.*;
+
+/** Actualizaciones: busca la versión nueva, la descarga, la revisa y la instala. */
+class Act {
+  static final String CH = "actualizacion";
+
+  static int mia(Context c) { try { return (int) c.getPackageManager().getPackageInfo(c.getPackageName(), 0).getLongVersionCode(); } catch (PackageManager.NameNotFoundException e) { return 0; } }
+  static File nuevo(Context c) { File d = new File(c.getCacheDir(), "act"); d.mkdirs(); return new File(d, "verdy.apk"); }
+
+  static String sha(File f) throws Exception {
+    MessageDigest m = MessageDigest.getInstance("SHA-256"); byte[] t = new byte[65536]; int n;
+    try (InputStream i = new FileInputStream(f)) { while ((n = i.read(t)) > 0) m.update(t, 0, n); }
+    StringBuilder s = new StringBuilder(); for (byte b : m.digest()) s.append(String.format("%02x", b)); return s.toString();
+  }
+  /** Página pública con version.json y el APK. La firma se revisa antes de instalar. */
+  static String WEB = "https://remberv15.github.io/verdy/";
+  static HttpURLConnection abre(String f) throws IOException {
+    HttpURLConnection h = (HttpURLConnection) new URL(WEB + f).openConnection(); h.setConnectTimeout(15000); h.setReadTimeout(20000); h.setUseCaches(false);
+    if (h.getResponseCode() != 200) { int k = h.getResponseCode(); h.disconnect(); throw new IOException("http " + k); }
+    return h;
+  }
+  static String info() throws IOException, JSONException {
+    HttpURLConnection h = abre("version.json?t=" + System.currentTimeMillis() / 60000);
+    try (InputStream i = h.getInputStream()) { ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] t = new byte[4096]; int n; while ((n = i.read(t)) > 0 && b.size() < 20000) b.write(t, 0, n); return new JSONObject(b.toString("UTF-8")).toString(); } finally { h.disconnect(); }
+  }
+  static volatile int turno;
+  /** Descarga y revisa; va contando el avance de 0 a 100. */
+  static String baja(Context c, String f, String sha, java.util.function.IntConsumer va) throws Exception {
+    if (!f.matches("Verdy-[0-9.]{1,12}\\.apk")) return "ajeno";
+    int yo = ++turno; HttpURLConnection h = abre(f);
+    try (InputStream i = h.getInputStream(); OutputStream o = new FileOutputStream(nuevo(c))) {
+      long to = Math.max(1, h.getContentLengthLong()), k = 0; int n, u = -1; byte[] t = new byte[65536];
+      while ((n = i.read(t)) > 0) { if (yo != turno) return "cancelada"; o.write(t, 0, n); k += n; int p = (int) Math.min(100, k * 100 / to); if (p != u) va.accept(u = p); }
+    } finally { h.disconnect(); }
+    return revisa(c, sha);
+  }
+
+  static Set<String> firmas(PackageInfo p) { Set<String> s = new HashSet<>(); if (p != null && p.signingInfo != null) for (Signature x : p.signingInfo.getApkContentsSigners()) s.add(x.toCharsString()); return s; }
+  /** Vacío si el archivo llegó completo, es Verdy, está firmado igual y es más nuevo. */
+  static String revisa(Context c, String sha) throws Exception {
+    File f = nuevo(c); PackageManager m = c.getPackageManager();
+    if (!sha.equals(sha(f))) { f.delete(); return "incompleto"; }
+    PackageInfo n = m.getPackageArchiveInfo(f.getPath(), PackageManager.GET_SIGNING_CERTIFICATES), y = m.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+    if (n == null || !c.getPackageName().equals(n.packageName) || !firmas(y).equals(firmas(n))) { f.delete(); return "ajeno"; }
+    if (n.getLongVersionCode() <= y.getLongVersionCode()) { f.delete(); return "vieja"; }
+    return "";
+  }
+  /** Verdy se actualiza a sí misma: desde Android 12 no hace falta confirmar cada vez, si el teléfono lo permite. */
+  static void instala(Context c) throws IOException {
+    PackageInstaller pi = c.getPackageManager().getPackageInstaller();
+    for (PackageInstaller.SessionInfo s : pi.getMySessions()) try { pi.abandonSession(s.getSessionId()); } catch (SecurityException e) { }
+    PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+    p.setAppPackageName(c.getPackageName()); p.setSize(nuevo(c).length());
+    if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+    int id = pi.createSession(p);
+    try (PackageInstaller.Session s = pi.openSession(id)) {
+      try (OutputStream o = s.openWrite("verdy", 0, nuevo(c).length()); InputStream in = new FileInputStream(nuevo(c))) { byte[] t = new byte[65536]; int n; while ((n = in.read(t)) > 0) o.write(t, 0, n); s.fsync(o); }
+      // Android agrega el resultado al aviso, por eso no puede ser inmutable; va dirigido solo a esta clase.
+      s.commit(PendingIntent.getBroadcast(c, 7, new Intent(c, Rx.class), PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0)).getIntentSender());
+    } catch (IOException | RuntimeException e) { pi.abandonSession(id); throw e; }
+  }
+
+  /** Lo que responde Android al instalar. */
+  public static class Rx extends BroadcastReceiver {
+    @Override public void onReceive(Context c, Intent i) {
+      int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+      if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+        Intent q = i.getParcelableExtra(Intent.EXTRA_INTENT);
+        if (q != null) try { c.startActivity(q.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (ActivityNotFoundException | SecurityException e) { }
+        s = PackageInstaller.STATUS_FAILURE;
+      }
+      if (s != PackageInstaller.STATUS_SUCCESS) { android.util.Log.w("Nido", "instalar " + s + " " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)); Main.act(s); }
+    }
+  }
+
+  /** Al actualizarse, Android cierra la app: se avisa para volver a entrar. */
+  static void lista(Context c) {
+    nuevo(c).delete(); NotificationManager nm = canal(c); nm.cancel("version", 3);
+    if (!nm.areNotificationsEnabled()) return;
+    nm.notify("version", 3, new Notification.Builder(c, CH).setSmallIcon(R.drawable.bell).setColor(0xFF1B6B3A).setContentTitle("Verdy se actualizó").setContentText("Toca para abrirla.").setAutoCancel(true)
+      .setContentIntent(PendingIntent.getActivity(c, 8, new Intent(c, Main.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
+  }
+  static NotificationManager canal(Context c) { NotificationManager nm = c.getSystemService(NotificationManager.class); nm.createNotificationChannel(new NotificationChannel(CH, "Actualizaciones de Verdy", NotificationManager.IMPORTANCE_DEFAULT)); return nm; }
+
+  /** Con la app cerrada, busca cada seis horas. */
+  static void busca(Context c) {
+    SharedPreferences sp = c.getSharedPreferences("act", 0); long t = System.currentTimeMillis();
+    if (Math.abs(t - sp.getLong("t", 0)) < 21600000L) return;
+    try { JSONObject o = new JSONObject(info()); sp.edit().putLong("t", t).commit(); avisa(c, o.getInt("vc"), o.optString("v")); } catch (IOException | JSONException e) { android.util.Log.w("Nido", "versión: " + e.getClass().getSimpleName()); }
+  }
+  /** Avisa una vez por versión, con la app cerrada. */
+  static synchronized void avisa(Context c, int vc, String v) {
+    SharedPreferences sp = c.getSharedPreferences("act", 0);
+    if (vc <= mia(c) || sp.getInt("v", 0) >= vc) return;
+    NotificationManager nm = canal(c);
+    if (!nm.areNotificationsEnabled()) return;
+    PendingIntent open = PendingIntent.getActivity(c, 6, new Intent(c, Main.class).setAction(Wid.GO + "version"), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    nm.notify("version", 3, new Notification.Builder(c, CH).setSmallIcon(R.drawable.bell).setColor(0xFF1B6B3A).setContentTitle("Hay una versión nueva de Verdy").setContentText("Toca para descargar la " + v + ".").setAutoCancel(true).setContentIntent(open).build());
+    sp.edit().putInt("v", vc).commit();
+  }
+}

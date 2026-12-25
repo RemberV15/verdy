@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Quien administra Verdy: aprueba las cuentas nuevas. Cambia el correo si usas otro.
+    function admin() { return request.auth != null && request.auth.token.email == 'TU_CORREO@ejemplo.com' && request.auth.token.email_verified == true; }
+    // Una cuenta sirve si verificó su correo y fue aprobada.
+    function ok() { return request.auth != null && request.auth.token.email_verified == true && (admin() || get(/databases/$(db)/documents/access/$(request.auth.uid)).data.ok == true); }
+
+    // Solicitudes de acceso
+    match /access/{u} {
+      allow read: if admin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow create: if (admin() && u == request.auth.uid && request.resource.data.uid == u) || (request.auth != null && request.auth.token.email_verified == true && u == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'at', 'ok']) && request.resource.data.uid == u && request.resource.data.ok == false
+        && request.resource.data.email == request.auth.token.email && request.resource.data.name is string && request.resource.data.name.size() <= 40 && request.resource.data.at is number);
+      allow update: if admin() && request.resource.data.uid == resource.data.uid;
+      allow delete: if admin() || (request.auth != null && request.auth.uid == u && resource.data.get('no', false) == false);
+    }
+    // Lo privado: solo su dueño
+    match /users/{u}/{d=**} {
+      allow read, write: if ok() && request.auth.uid == u;
+    }
+    // Lo compartido (familia o pareja): solo sus miembros
+    match /families/{f} {
+      function fam() { return get(/databases/$(db)/documents/families/$(f)).data; }
+      function member() { return ok() && exists(/databases/$(db)/documents/families/$(f)/members/$(request.auth.uid)); }
+      function boss() { return resource.data.owner == request.auth.uid; }
+      function pair() { return resource.data.get('kind', 'fam') == 'par'; }
+      function look(d) { return d.code is string && d.code.size() == 8 && d.get('name', '') is string && d.get('name', '').size() <= 40 && d.get('cover', '') is string && d.get('cover', '').size() <= 400000 && d.get('del', 0) is number; }
+      allow get: if member();
+      allow create: if ok() && request.resource.data.owner == request.auth.uid && request.resource.data.get('kind', 'fam') in ['fam', 'par'] && look(request.resource.data);
+      allow update: if member() && look(request.resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'cover', 'del', 'code'])
+        && (boss() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['code']))
+        && (boss() || pair() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['del']));
+      allow delete: if ok() && (boss() || (pair() && member()));
+      match /members/{u} {
+        allow read: if member();
+        allow create, update: if ok() && request.auth.uid == u && request.resource.data.keys().hasOnly(['name', 'pic', 'code']) && request.resource.data.code == fam().code && request.resource.data.name is string && request.resource.data.name.size() <= 40 && request.resource.data.get('pic', '') is string && request.resource.data.get('pic', '').size() <= 60000;
+        allow delete: if request.auth != null && (request.auth.uid == u || (ok() && (request.auth.uid == fam().owner || (fam().get('kind', 'fam') == 'par' && member() && fam().get('del', 0) > 0))));
+      }
+      match /items/{i} { allow read, write: if member(); }
+    }
+  }
+}

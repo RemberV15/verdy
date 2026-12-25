@@ -1,0 +1,25 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.nido">
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+<uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+<uses-permission android:name="android.permission.RECORD_AUDIO"/>
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+<uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
+<uses-feature android:name="android.hardware.microphone" android:required="false"/>
+<queries><intent><action android:name="android.speech.RecognitionService"/></intent><package android:name="com.whatsapp"/><package android:name="com.whatsapp.w4b"/></queries>
+<application android:label="Verdy" android:icon="@mipmap/ic" android:theme="@style/T" android:allowBackup="false">
+<activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout">
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+<service android:name=".Sol" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+<receiver android:name=".Act$Rx" android:exported="false"/>
+<receiver android:name=".Alarm" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
+<receiver android:name=".Wid$Fechas" android:label="Próximas fechas" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wf"/></receiver>
+<receiver android:name=".Wid$Dinero" android:label="Mi dinero" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wd"/></receiver>
+<receiver android:name=".Wid$Cal" android:label="Calendario" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wc"/></receiver>
+<receiver android:name=".Wid$Nota" android:label="Nota de mi pareja" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wn"/></receiver>
+<provider android:name=".Img" android:authorities="app.nido.img" android:exported="false" android:grantUriPermissions="true"/>
+</application></manifest>

@@ -1,0 +1,8 @@
+dist/
+android/build/
+*.jks
+android/firma.txt
+firebase/config.js
+firebase/fb.js
+firebase/public/
+/*.apk*
