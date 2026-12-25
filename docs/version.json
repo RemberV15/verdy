@@ -1,8 +1,8 @@
 {
- "vc": 17,
- "v": "1.17",
- "f": "Verdy-1.17.apk",
- "sz": 4570433,
- "sha": "bee98d9716c081072016a4b5edc9021c4905d904ce9130c8366de1ab46fb34e6",
- "txt": "Mi cuenta ahora son tarjetas ordenadas, tarjeta de actualización en Inicio y ventana para recuperar la contraseña."
+ "vc": 18,
+ "v": "1.18",
+ "f": "Verdy-1.18.apk",
+ "sz": 4574529,
+ "sha": "12e99e0a7f3a03cd647ca44d5a0defff17446435c787cfcc63410a32db107751",
+ "txt": "Los avisos de actualización ahora llegan a la barra de notificaciones del teléfono."
 }

@@ -23,4 +23,6 @@ La llave de firma y la configuración de Firebase no se incluyen.
 
 ## Licencias
 
-[pdf.js](https://github.com/mozilla/pdf.js), [Tesseract.js](https://github.com/naptha/tesseract.js) y sus datos de español: Apache 2.0.
+© 2026 Rember. Todos los derechos reservados sobre Verdy.
+
+Componentes de otros autores: [pdf.js](https://github.com/mozilla/pdf.js), [Tesseract.js](https://github.com/naptha/tesseract.js) y sus datos de español: Apache 2.0.

@@ -151,7 +151,7 @@ public class Main extends Activity {
     }
     // Actualizaciones
     @JavascriptInterface public int version() { return Act.mia(Main.this); }
-    @JavascriptInterface public void actBusca() { new Thread(() -> { try { js("actVer", Act.info()); } catch (Exception e) { js("actVer", "null"); } }).start(); }
+    @JavascriptInterface public void actBusca() { new Thread(() -> { try { String s = Act.info(); js("actVer", s); org.json.JSONObject o = new org.json.JSONObject(s); Act.avisa(getApplicationContext(), o.getInt("vc"), o.optString("v"), false); } catch (Exception e) { js("actVer", "null"); } }).start(); }
     @JavascriptInterface public void actBaja(String f, String sha) {
       new Thread(() -> {
         String r;
