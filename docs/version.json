@@ -1,8 +1,8 @@
 {
- "vc": 18,
- "v": "1.18",
- "f": "Verdy-1.18.apk",
+ "vc": 19,
+ "v": "1.19",
+ "f": "Verdy-1.19.apk",
  "sz": 4574529,
- "sha": "12e99e0a7f3a03cd647ca44d5a0defff17446435c787cfcc63410a32db107751",
- "txt": "Los avisos de actualización ahora llegan a la barra de notificaciones del teléfono."
+ "sha": "94dda24bca4f79fc0ac6fbff7b75a87c5642b0e7fa312806e42e926081058a7d",
+ "txt": "El recorrido ya explica que Verdy lee fotos, capturas y PDF."
 }
