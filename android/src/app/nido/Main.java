@@ -61,7 +61,7 @@ public class Main extends Activity {
         Intent in = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(t.size() == 1 ? t.get(0) : "*/*");
         if (t.size() > 1) in.putExtra(Intent.EXTRA_MIME_TYPES, t.toArray(new String[0]));
         if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) in.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        try { startActivityForResult(in, 7); return true; }
+        try { startActivityForResult(in, 7); eligiendo = true; return true; }
         catch (ActivityNotFoundException e) { pick = null; return false; }
       }
     });
@@ -79,6 +79,7 @@ public class Main extends Activity {
 
   @Override protected void onActivityResult(int code, int result, Intent d) {
     super.onActivityResult(code, result, d);
+    if (code == 7) eligiendo = false;
     if (code != 7 || pick == null) return;
     java.util.LinkedHashSet<android.net.Uri> l = new java.util.LinkedHashSet<>();
     if (result == RESULT_OK && d != null) {
@@ -99,10 +100,11 @@ public class Main extends Activity {
     if (r.length > 0 && r[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) voice.start(); else voice.send("error", "9");
   }
 
-  static volatile boolean visible; static volatile long oculta;
+  static volatile boolean visible; static volatile long oculta; static volatile boolean eligiendo;
+  @Override protected void onStop() { super.onStop(); Act.alSalir(getApplicationContext()); }
   @Override protected void onPause() { super.onPause(); visible = false; oculta = System.currentTimeMillis(); if (voice != null && !asking) voice.cancel(); }
   @Override protected void onResume() { super.onResume(); visible = true; asking = false; told(); }
-  @Override protected void onDestroy() { if (voice != null) voice.close(); super.onDestroy(); }
+  @Override protected void onDestroy() { eligiendo = false; if (voice != null) voice.close(); super.onDestroy(); }
 
   // Permisos
   boolean can(String p) { return checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED; }
@@ -151,7 +153,10 @@ public class Main extends Activity {
     }
     // Actualizaciones
     @JavascriptInterface public int version() { return Act.mia(Main.this); }
-    @JavascriptInterface public void actBusca() { new Thread(() -> { try { String s = Act.info(); js("actVer", s); org.json.JSONObject o = new org.json.JSONObject(s); Act.avisa(getApplicationContext(), o.getInt("vc"), o.optString("v"), false); } catch (Exception e) { js("actVer", "null"); } }).start(); }
+    @JavascriptInterface public boolean actSola() { return Act.sola(getApplicationContext()); }
+    @JavascriptInterface public boolean actPuede(int vc) { return Act.puede(getApplicationContext(), vc); }
+    @JavascriptInterface public void actModo(boolean auto) { Act.modo(getApplicationContext(), auto); }
+    @JavascriptInterface public void actBusca() { new Thread(() -> { try { String s = Act.info(); js("actVer", s); org.json.JSONObject o = new org.json.JSONObject(s); Act.nueva(getApplicationContext(), o); } catch (Exception e) { js("actVer", "null"); } }).start(); }
     @JavascriptInterface public void actBaja(String f, String sha) {
       new Thread(() -> {
         String r;

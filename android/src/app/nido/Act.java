@@ -37,9 +37,34 @@ class Act {
   static String baja(Context c, String f, String sha, java.util.function.IntConsumer va) throws Exception {
     if (!f.matches("Verdy-[0-9.]{1,12}\\.apk")) return "ajeno";
     int yo = ++turno;
-    synchronized (LLAVE) { return yo != turno ? "cancelada" : baja(c, f, sha, va, yo); }
+    activas.incrementAndGet();
+    try { synchronized (LLAVE) { return yo != turno ? "cancelada" : baja(c, f, sha, va, yo); } } finally { activas.decrementAndGet(); }
   }
   static final Object LLAVE = new Object();
+  static final java.util.concurrent.atomic.AtomicInteger activas = new java.util.concurrent.atomic.AtomicInteger();
+  /** Descarga callada: solo con wifi y sin estorbar a otra descarga. Dice si quedó lista. */
+  static boolean prepara(Context c, JSONObject o) throws Exception {
+    if (nuevo(c).isFile() && activas.get() == 0 && revisa(c, o.getString("sha")).isEmpty()) return true;
+    if (activas.get() > 0 || c.getSystemService(android.net.ConnectivityManager.class).isActiveNetworkMetered()) return false;
+    return baja(c, o.getString("f"), o.getString("sha"), p -> { }).isEmpty();
+  }
+  /** Descubierta con Verdy abierta: aviso en la barra y descarga callada; se instala al salir. */
+  static void nueva(Context c, JSONObject o) throws Exception {
+    int vc = o.getInt("vc");
+    if (vc <= mia(c) || !sola(c)) return;
+    c.getSharedPreferences("act", 0).edit().putInt("hay", vc).commit();
+    avisa(c, vc, o.optString("v"), false);
+    try { prepara(c, o); } catch (Exception e) { android.util.Log.w("Nido", "descarga: " + e.getClass().getSimpleName()); }
+  }
+  /** Si puede instalarse sola, sin botones. Se intenta una vez por versión; si el teléfono pide confirmar, ya no. */
+  static boolean puede(Context c, int vc) {
+    return Build.VERSION.SDK_INT >= 31 && sola(c) && c.getPackageManager().canRequestPackageInstalls() && c.getSharedPreferences("act", 0).getInt("sola", 0) < vc;
+  }
+  /** Al salir de Verdy: si hay versión nueva pendiente, se instala a los pocos minutos. */
+  static void alSalir(Context c) {
+    int hay = c.getSharedPreferences("act", 0).getInt("hay", 0);
+    if (hay > mia(c) && puede(c, hay)) Sol.pronto(c);
+  }
   private static String baja(Context c, String f, String sha, java.util.function.IntConsumer va, int yo) throws Exception {
     File parte = new File(nuevo(c).getPath() + ".parte"); HttpURLConnection h = abre(f);
     try (InputStream i = h.getInputStream(); OutputStream o = new FileOutputStream(parte)) {
@@ -102,26 +127,32 @@ class Act {
   }
   static NotificationManager canal(Context c) { NotificationManager nm = c.getSystemService(NotificationManager.class); nm.createNotificationChannel(new NotificationChannel(CH, "Actualizaciones de Verdy", NotificationManager.IMPORTANCE_HIGH)); nm.deleteNotificationChannel("actualizacion"); return nm; }
 
+  /** Cada persona elige: que Verdy busque actualizaciones (lo normal) o buscarlas a mano. */
+  static boolean sola(Context c) { return c.getSharedPreferences("act", 0).getBoolean("auto", true); }
+  static void modo(Context c, boolean auto) {
+    c.getSharedPreferences("act", 0).edit().putBoolean("auto", auto).putLong("t", 0).commit();
+    if (!auto) canal(c).cancel("version", 3);
+  }
+
   /** En segundo plano, cada 15 minutos: busca, avisa, descarga con wifi y, si Verdy está cerrada, se instala sola. */
-  static void busca(Context c) {
+  static void busca(Context c) { busca(c, false); }
+  static void busca(Context c, boolean ya) {
+    if (!sola(c)) return;
     SharedPreferences sp = c.getSharedPreferences("act", 0); long t = System.currentTimeMillis();
-    if (Math.abs(t - sp.getLong("t", 0)) < 840000L) return;
+    if (!ya && Math.abs(t - sp.getLong("t", 0)) < 840000L) return;
     try {
       JSONObject o = new JSONObject(info()); int vc = o.getInt("vc");
       if (vc > mia(c)) {
         // Primero el aviso en la barra; instalarse sola espera a un turno siguiente para que se alcance a ver.
         avisa(c, vc, o.optString("v"), false);
-        boolean visto = !canal(c).areNotificationsEnabled() || t - sp.getLong("nt", t) > 600000L;
-        boolean lista = nuevo(c).isFile() && revisa(c, o.getString("sha")).isEmpty();
-        if (!lista && !c.getSystemService(android.net.ConnectivityManager.class).isActiveNetworkMetered()) {
-          String r = baja(c, o.getString("f"), o.getString("sha"), p -> { });
-          if (r.equals("incompleto")) return; // se vuelve a intentar en el próximo turno
-          lista = r.isEmpty();
-        }
+        boolean visto = !canal(c).areNotificationsEnabled() || t - sp.getLong("nt", t) > 150000L;
+        sp.edit().putInt("hay", vc).commit();
+        boolean lista = prepara(c, o);
+        if (!lista && !c.getSystemService(android.net.ConnectivityManager.class).isActiveNetworkMetered()) return; // se vuelve a intentar en el próximo turno
         // Recién salió de Verdy (quizá está eligiendo una foto): se espera al próximo turno.
         if (lista && !Main.visible && t - Main.oculta <= 180000L) return;
         // Una sola vez por versión: si el teléfono pide confirmar, queda el aviso.
-        if (lista && visto && Build.VERSION.SDK_INT >= 31 && !Main.visible && t - Main.oculta > 180000L && c.getPackageManager().canRequestPackageInstalls() && sp.getInt("sola", 0) < vc) {
+        if (lista && visto && !Main.visible && !Main.eligiendo && t - Main.oculta > 180000L && puede(c, vc)) {
           sp.edit().putInt("sola", vc).putLong("t", t).putString("nom", o.optString("v")).commit();
           instala(c);
           return;
@@ -132,6 +163,7 @@ class Act {
   }
   /** Aviso en la barra de notificaciones, una vez por versión; otra más si ya se descargó y el teléfono pide confirmar. */
   static synchronized void avisa(Context c, int vc, String v, boolean lista) {
+    if (!sola(c) && !lista) return;
     SharedPreferences sp = c.getSharedPreferences("act", 0);
     if (vc <= mia(c) || sp.getInt(lista ? "vl" : "v", 0) >= vc) return;
     NotificationManager nm = canal(c);

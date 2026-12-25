@@ -1,8 +1,8 @@
 {
- "vc": 21,
- "v": "1.21",
- "f": "Verdy-1.21.apk",
+ "vc": 22,
+ "v": "1.22",
+ "f": "Verdy-1.22.apk",
  "sz": 4574529,
- "sha": "a0487297bb524db531004690fb9000ec938dbfa8ec3999dc174fe1f81e4d5991",
- "txt": "Nueva tarjeta Creador en Mi cuenta."
+ "sha": "0586cf97f244c35b129d09668e9482279636177a2a50412ecde1a77c959d892c",
+ "txt": "Verdy ahora se actualiza sola al salir de ella, y puedes elegir si las actualizaciones las busca Verdy o las buscas tú."
 }

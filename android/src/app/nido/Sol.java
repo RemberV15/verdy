@@ -31,12 +31,20 @@ public class Sol extends JobService {
     if (js.getPendingJob(JOB) == null) js.schedule(new JobInfo.Builder(JOB, new ComponentName(c, Sol.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(JobInfo.getMinPeriodMillis()).setPersisted(true).build());
   }
 
+  /** Una vuelta única, a los pocos minutos de salir de Verdy, para instalar lo que ya se descargó. */
+  static void pronto(Context c) {
+    c.getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(JOB + 1, new ComponentName(c, Sol.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(200000L).setOverrideDeadline(420000L).build());
+  }
+
   @Override public boolean onStartJob(JobParameters p) {
-    th = new Thread(() -> { Act.busca(getApplicationContext()); check(getApplicationContext()); jobFinished(p, false); });
+    boolean ya = p.getJobId() == JOB + 1;
+    Thread t = new Thread(() -> { Act.busca(getApplicationContext(), ya); if (!ya) check(getApplicationContext()); jobFinished(p, false); });
+    if (ya) { t.start(); return true; }
+    th = t;
     th.start();
     return true;
   }
-  @Override public boolean onStopJob(JobParameters p) { if (th != null) th.interrupt(); return false; }
+  @Override public boolean onStopJob(JobParameters p) { if (p.getJobId() == JOB && th != null) th.interrupt(); return false; }
 
   static void check(Context c) {
     String cfg = read(c);
