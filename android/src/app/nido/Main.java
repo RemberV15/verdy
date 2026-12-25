@@ -18,7 +18,7 @@ public class Main extends Activity {
     String a = i == null ? null : i.getAction();
     if (a == null || !a.startsWith(Wid.GO) || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return "";
     a = a.substring(Wid.GO.length());
-    return java.util.Arrays.asList("hoy", "calendario", "dinero", "dictar", "gaste", "pendiente", "personas", "nota", "pareja", "version").contains(a) ? a : "";
+    return java.util.Arrays.asList("hoy", "calendario", "dinero", "dictar", "gaste", "pendiente", "personas", "nota", "pareja", "version").contains(a) || a.matches("ver:[a-z0-9]{1,40}") ? a : "";
   }
 
   @Override protected void onCreate(Bundle b) {
@@ -36,14 +36,7 @@ public class Main extends Activity {
     w.getSettings().setAllowFileAccess(false);
     w.setWebViewClient(new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-        if (!HOST.equals(r.getUrl().getHost())) return null;
-        try {
-          String f = String.valueOf(r.getUrl().getPath());
-          if (f.equals("/index.html")) return new WebResourceResponse("text/html", "utf-8", getAssets().open("index.html"));
-          if (f.equals("/fb.js") || f.equals("/config.js") || f.equals("/pdf.js") || f.equals("/ocr.js") || f.equals("/ocrw.js")) return new WebResourceResponse("text/javascript", "utf-8", getAssets().open(f.substring(1)));
-          if (f.equals("/spa.bin")) return new WebResourceResponse("application/octet-stream", null, getAssets().open("spa.bin"));
-        } catch (java.io.IOException e) { android.util.Log.e("Nido", "página", e); }
-        return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, new java.io.ByteArrayInputStream(new byte[0]));
+        return sirve(Main.this, r);
       }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
         if (HOST.equals(r.getUrl().getHost())) return false;
@@ -126,6 +119,17 @@ public class Main extends Activity {
     if (awake() || open(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me()))) return;
     open(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
   }
+  /** Los archivos de la página salen del APK. */
+  static WebResourceResponse sirve(Context c, WebResourceRequest r) {
+    if (!HOST.equals(r.getUrl().getHost())) return null;
+    try {
+      String f = String.valueOf(r.getUrl().getPath());
+      if (f.equals("/index.html")) return new WebResourceResponse("text/html", "utf-8", c.getAssets().open("index.html"));
+      if (f.equals("/fb.js") || f.equals("/config.js") || f.equals("/pdf.js") || f.equals("/ocr.js") || f.equals("/ocrw.js")) return new WebResourceResponse("text/javascript", "utf-8", c.getAssets().open(f.substring(1)));
+      if (f.equals("/spa.bin")) return new WebResourceResponse("application/octet-stream", null, c.getAssets().open("spa.bin"));
+    } catch (java.io.IOException e) { android.util.Log.e("Nido", "página", e); }
+    return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, new java.io.ByteArrayInputStream(new byte[0]));
+  }
   static java.lang.ref.WeakReference<Main> yo = new java.lang.ref.WeakReference<>(null);
   /** La instalación no terminó: se le dice a la página. */
   static void act(int s) { Main m = yo.get(); if (m != null) m.js("actMalo", String.valueOf(s)); }
@@ -178,6 +182,8 @@ public class Main extends Activity {
       try { Sol.tell(getApplicationContext(), new org.json.JSONArray(json)); } catch (org.json.JSONException e) { android.util.Log.e("Nido", "solicitudes", e); }
     }
     @JavascriptInterface public synchronized String launch() { String d = go; go = ""; return d; }
+    @JavascriptInterface public String cola() { return Tic.lista(getApplicationContext(), visible); }
+    @JavascriptInterface public void colaQuita(String id) { Tic.quita(getApplicationContext(), id); }
     @JavascriptInterface public void widgets(String json) { Wid.save(getApplicationContext(), json); }
     @JavascriptInterface public boolean pinWidget(String which) {
       android.appwidget.AppWidgetManager m = getSystemService(android.appwidget.AppWidgetManager.class);

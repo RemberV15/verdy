@@ -1,7 +1,7 @@
 // Conexión con Firebase: cuentas, datos privados y familia. Se compila a fb.js con esbuild.
 import {initializeApp} from 'firebase/app';
 import {initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, setPersistence, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword, verifyBeforeUpdateEmail, deleteUser, sendEmailVerification, reload, getIdToken} from 'firebase/auth';
-import {initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocsFromServer, writeBatch, query, where} from 'firebase/firestore';
+import {initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, waitForPendingWrites, setDoc, updateDoc, deleteDoc, getDoc, getDocsFromServer, writeBatch, query, where} from 'firebase/firestore';
 const rnd = () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint32Array(8)); return [...r].map(n => a[n % a.length]).join(''); };
 window.VFB = config => {
   const app = initializeApp(config);
@@ -22,6 +22,8 @@ window.VFB = config => {
     reset: e => sendPasswordResetEmail(auth, e),
     // La usa el teléfono con la app cerrada: solicitudes (quien administra) y notas de la pareja (widget).
     sesion: () => ({key: config.apiKey, proj: config.projectId, tok: auth.currentUser.refreshToken}),
+    // Termina cuando lo escrito ya llegó al servidor.
+    espera: () => waitForPendingWrites(db),
     logout: () => signOut(auth),
     pass: async (old, nu) => { await again(old); await updatePassword(auth.currentUser, nu); },
     mail: async (nu, pw) => { await again(pw); await verifyBeforeUpdateEmail(auth.currentUser, nu); },

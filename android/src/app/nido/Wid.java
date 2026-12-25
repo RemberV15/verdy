@@ -13,15 +13,16 @@ import org.json.*;
 
 /** Widgets de la pantalla de inicio. La página guarda aquí un resumen; cada widget se dibuja solo con él, sin internet. */
 public abstract class Wid extends AppWidgetProvider {
-  static final String GO = "app.nido.ir.", DAY = "app.nido.DIA", EYE = "app.nido.OJO", MON = "app.nido.MES";
+  static final String GO = "app.nido.ir.", DAY = "app.nido.DIA", EYE = "app.nido.OJO", MON = "app.nido.MES", CAT = "app.nido.CAT", TIC = "app.nido.TIC.";
   static final Locale ES = new Locale("es");
 
-  public static final class Fechas extends Wid { RemoteViews view(Context c, int id, JSONObject d, int h, LocalDateTime now) { return fechas(c, d, h, now); } }
+  public static final class Fechas extends Wid { RemoteViews view(Context c, int id, JSONObject d, int h, LocalDateTime now) { return fechas(c, id, d, h, ancho, now); } }
   public static final class Dinero extends Wid { RemoteViews view(Context c, int id, JSONObject d, int h, LocalDateTime now) { return dinero(c, d, h, now); } }
   public static final class Cal extends Wid { RemoteViews view(Context c, int id, JSONObject d, int h, LocalDateTime now) { return cal(c, id, d, h, now); } }
 
   public static final class Nota extends Wid { RemoteViews view(Context c, int id, JSONObject d, int h, LocalDateTime now) { return nota(c, now); } }
 
+  int ancho;
   abstract RemoteViews view(Context c, int id, JSONObject d, int h, LocalDateTime now);
 
   static SharedPreferences sp(Context c) { return c.getSharedPreferences("widgets", 0); }
@@ -58,6 +59,7 @@ public abstract class Wid extends AppWidgetProvider {
     JSONObject d = data(c);
     for (int id : ids) {
       Bundle o = m.getAppWidgetOptions(id);
+      ancho = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
       m.updateAppWidget(id, view(c, id, d, o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT), LocalDateTime.now()));
     }
     if (ids.length > 0) {
@@ -70,12 +72,16 @@ public abstract class Wid extends AppWidgetProvider {
 
   @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { draw(c, m, ids); }
   @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { draw(c, m, new int[]{id}); }
-  @Override public void onDeleted(Context c, int[] ids) { SharedPreferences.Editor e = sp(c).edit(); for (int i : ids) e.remove("m" + i); e.apply(); }
+  @Override public void onDeleted(Context c, int[] ids) { SharedPreferences.Editor e = sp(c).edit(); for (int i : ids) e.remove("m" + i).remove("k" + i); e.apply(); }
 
   @Override public void onReceive(Context c, Intent i) {
     String a = String.valueOf(i.getAction());
     if (a.equals(DAY)) { SharedPreferences.Editor e = sp(c).edit(); for (String k : sp(c).getAll().keySet()) if (k.startsWith("m")) e.remove(k); e.commit(); refresh(c); }
     else if (a.equals(EYE)) { sp(c).edit().putBoolean("oculto", !sp(c).getBoolean("oculto", false)).commit(); refresh(c); }
+    else if (a.startsWith(CAT)) {
+      int id = i.getIntExtra("id", 0); java.util.List<String> l = cats(data(c)); int n = l.size();
+      sp(c).edit().putString("k" + id, l.get(((Math.max(0, l.indexOf(sp(c).getString("k" + id, ""))) + i.getIntExtra("v", 0)) % n + n) % n)).commit(); refresh(c);
+    } else if (a.startsWith(TIC)) { Tic.marca(c, a.substring(TIC.length()), String.valueOf(i.getStringExtra("d"))); refresh(c); }
     else if (a.startsWith(MON)) {
       String k = "m" + i.getIntExtra("id", 0);
       sp(c).edit().putInt(k, Math.max(-11, Math.min(11, sp(c).getInt(k, 0) + i.getIntExtra("v", 0)))).commit(); refresh(c);
@@ -83,10 +89,20 @@ public abstract class Wid extends AppWidgetProvider {
   }
 
   static PendingIntent send(Context c, String action, int id, int v) {
-    return PendingIntent.getBroadcast(c, id, new Intent(c, Cal.class).setAction(action.equals(MON) ? MON + v : action).putExtra("id", id).putExtra("v", v), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    return PendingIntent.getBroadcast(c, id, new Intent(c, Cal.class).setAction(action.equals(MON) || action.equals(CAT) ? action + v : action).putExtra("id", id).putExtra("v", v), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
   }
   static PendingIntent open(Context c, String where) {
     return PendingIntent.getActivity(c, 3, new Intent(c, Main.class).setAction(GO + where).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+  }
+  /** Categorías con algo pendiente; la primera, vacía, es Todo. */
+  static java.util.List<String> cats(JSONObject d) {
+    java.util.List<String> l = new ArrayList<>(); l.add("");
+    JSONArray a = d == null ? null : d.optJSONArray("cats");
+    for (int i = 0; a != null && i < a.length(); i++) l.add(a.optJSONObject(i).optString("k"));
+    return l;
+  }
+  static PendingIntent tic(Context c, String id, String fecha) {
+    return PendingIntent.getBroadcast(c, 5, new Intent(c, Fechas.class).setAction(TIC + id).putExtra("d", fecha), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
   }
   /** Desde Android 12 el color sigue solo al modo claro u oscuro. */
   static void color(Context c, RemoteViews v, int id, int res) {
@@ -100,30 +116,56 @@ public abstract class Wid extends AppWidgetProvider {
   }
   static final String NONE = "Abre Verdy y entra a tu cuenta para ver tus datos.";
 
-  static RemoteViews fechas(Context c, JSONObject d, int h, LocalDateTime now) {
+  static RemoteViews fechas(Context c, int id, JSONObject d, int h, int w, LocalDateTime now) {
     RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_fechas);
     LocalDate hoy = now.toLocalDate();
-    v.setTextViewText(R.id.tit, up(fmt(hoy, "EEEE d 'de' MMMM")));
-    v.setOnClickPendingIntent(R.id.raiz, open(c, "hoy"));
+    java.util.List<String> cs = cats(d);
+    String cat = sp(c).getString("k" + id, ""), nom = "Todo";
+    int ci = cs.indexOf(cat);
+    if (ci < 0) { ci = 0; cat = ""; }
+    if (ci > 0) nom = d.optJSONArray("cats").optJSONObject(ci - 1).optString("n");
+    int fl = cs.size() > 1 ? View.VISIBLE : View.GONE;
+    v.setViewVisibility(R.id.ant, fl); v.setViewVisibility(R.id.sig, fl);
+    v.setOnClickPendingIntent(R.id.ant, send(c, CAT, id, -1));
+    v.setOnClickPendingIntent(R.id.sig, send(c, CAT, id, 1));
+    v.setViewVisibility(R.id.mas, w > 0 && w < 250 && cs.size() > 1 ? View.GONE : View.VISIBLE);
+    v.setOnClickPendingIntent(R.id.raiz, open(c, cat.equals("par") ? "pareja" : "hoy"));
     v.setOnClickPendingIntent(R.id.mas, open(c, "pendiente"));
     v.removeAllViews(R.id.filas);
-    int max = h <= 0 ? 2 : Math.max(1, Math.min(10, (h - 62) / 46)), n = 0;
+    JSONObject cola = Tic.cola(c);
+    int max = h <= 0 ? 2 : Math.max(1, Math.min(10, (h - 62) / 46)), n = 0, pend = 0;
     JSONArray l = d == null ? new JSONArray() : d.optJSONArray("items");
-    for (int i = 0; l != null && i < l.length() && n < max; i++) {
+    for (int i = 0; l != null && i < l.length(); i++) {
       JSONObject o = l.optJSONObject(i);
-      LocalDate f = LocalDate.parse(o.optString("d"));
-      String k = o.optString("k"), hora = o.optString("h"), fin = o.optString("e");
-      if (f.isBefore(hoy) && !(k.equals("t") && o.optInt("v") == 1)) continue;
-      if (f.equals(hoy) && !fin.isEmpty() && fin.compareTo(now.format(DateTimeFormatter.ofPattern("HH:mm"))) <= 0) continue;
+      String k = o.optString("k"), hora = o.optString("h"), fin = o.optString("e"), it = o.optString("i"), dia = o.optString("d"), oc = o.optString("c");
+      LocalDate f = dia.isEmpty() ? null : LocalDate.parse(dia);
+      boolean tarea = k.equals("t") && o.optInt("v") == 1 && !it.isEmpty(), hecha = tarea && cola.has(it) && cola.optJSONObject(it).optString("d").equals(dia);
+      if (f != null && f.isBefore(hoy) && !(k.equals("t") && o.optInt("v") == 1)) continue;
+      if (f != null && f.equals(hoy) && !fin.isEmpty() && fin.compareTo(now.format(DateTimeFormatter.ofPattern("HH:mm"))) <= 0) continue;
+      if (!cat.isEmpty() && !(oc.equals(cat) && (tarea || k.equals("h")))) continue;
+      if (!oc.isEmpty() && !hecha && (tarea || k.equals("h"))) pend++;
+      if (n >= max) continue;
       RemoteViews r = new RemoteViews(c.getPackageName(), R.layout.w_fila);
-      r.setTextViewText(R.id.num, String.valueOf(f.getDayOfMonth()));
-      r.setTextViewText(R.id.mes, fmt(f, "MMM").replace(".", ""));
+      r.setTextViewText(R.id.num, f == null ? "–" : String.valueOf(f.getDayOfMonth()));
+      if (f == null) r.setViewVisibility(R.id.mes, View.GONE); else r.setTextViewText(R.id.mes, fmt(f, "MMM").replace(".", ""));
       r.setTextViewText(R.id.t, o.optString("t"));
-      r.setTextViewText(R.id.s, rel(f, hoy) + (hora.isEmpty() ? "" : ", " + hora) + " · " + o.optString("l"));
-      color(c, r, R.id.s, f.isBefore(hoy) ? R.color.whot : R.color.wmut);
+      String cuando = f == null ? "Sin fecha" : rel(f, hoy) + (hora.isEmpty() ? "" : ", " + hora);
+      r.setTextViewText(R.id.s, hecha ? "Hecha. Toca el círculo para deshacer" : cuando + (cat.isEmpty() || !o.optString("l").equals(nom) ? " · " + o.optString("l") : ""));
+      color(c, r, R.id.s, !hecha && f != null && f.isBefore(hoy) ? R.color.whot : R.color.wmut);
+      if (hecha) color(c, r, R.id.t, R.color.wmut);
       r.setInt(R.id.chip, "setBackgroundResource", k.equals("h") ? R.drawable.w_chip_h : k.equals("c") ? R.drawable.w_chip_c : R.drawable.w_chip_t);
+      if (tarea) {
+        r.setViewVisibility(R.id.ck, View.VISIBLE);
+        r.setImageViewResource(R.id.ck, hecha ? R.drawable.w_hec : R.drawable.w_cir);
+        r.setContentDescription(R.id.ck, (hecha ? "Deshacer " : "Completar ") + o.optString("t"));
+        r.setOnClickPendingIntent(R.id.ck, tic(c, it, dia));
+      }
+      r.setOnClickPendingIntent(R.id.fila, open(c, it.isEmpty() ? "calendario" : "ver:" + it));
       v.addView(R.id.filas, r); n++;
     }
+    v.setTextViewText(R.id.tit, d == null ? "Verdy" : nom);
+    String cta = pend == 0 ? "" : pend == 1 ? "1 pendiente" : pend + " pendientes";
+    v.setTextViewText(R.id.sub, cat.isEmpty() ? up(fmt(hoy, "EEEE d MMM")).replace(".", "") + (cta.isEmpty() ? "" : " · " + cta) : cta);
     if (n == 0) { RemoteViews r = new RemoteViews(c.getPackageName(), R.layout.w_vacio); r.setTextViewText(R.id.t, d == null ? NONE : "Nada pendiente."); v.addView(R.id.filas, r); }
     return v;
   }

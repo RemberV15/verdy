@@ -1,12 +1,12 @@
 {
- "vc": 23,
- "v": "1.23",
- "f": "Verdy-1.23.apk",
- "sz": 4574529,
- "sha": "c31112ff4a47904e269b2f0d8ba17568b2ee3556b8bd9ababfcb96ef8feb7fc1",
- "txt": "Las novedades de cada versión ahora son cortas y claras.",
+ "vc": 24,
+ "v": "1.24",
+ "f": "Verdy-1.24.apk",
+ "sz": 4582857,
+ "sha": "28334413cfc9e87d30caeb6afcb968706dc80ad093ff85be554098b15ab114e1",
+ "txt": "El widget de tareas ahora tiene categorías: muévete con las flechas, completa con el círculo y toca una tarea o cita para abrirla.",
  "tec": [
-  "Novedades separadas: txt para todos y tec solo en tu cuenta.",
-  "Prueba de instalación sola al salir."
+  "Lo completado en el widget espera 8 segundos por si se deshace y se guarda en segundo plano; si el teléfono no lo deja, al abrir Verdy.",
+  "Los datos del widget llevan identificador y categoría, e incluyen tareas sin fecha."
  ]
 }
