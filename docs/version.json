@@ -1,8 +1,8 @@
 {
- "vc": 15,
- "v": "1.15",
- "f": "Verdy-1.15.apk",
+ "vc": 16,
+ "v": "1.16",
+ "f": "Verdy-1.16.apk",
  "sz": 4570433,
- "sha": "49960487890c674345e78dd4ce8fd3464e9b2d9d6201eb35835facefee377a28",
- "txt": "Trae tus periodos y tus notas desde fotos, capturas o PDF, y Verdy ahora se actualiza sola."
+ "sha": "ca6659ef1d2d78dee466ed16cc88df003acb512ae591eb69a7683dfb286c1cb6",
+ "txt": "Ventana de actualizaciones en Mi cuenta. Desde esta versión, Verdy se descarga y se instala sola cuando la tienes cerrada."
 }

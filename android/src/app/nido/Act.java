@@ -36,11 +36,17 @@ class Act {
   /** Descarga y revisa; va contando el avance de 0 a 100. */
   static String baja(Context c, String f, String sha, java.util.function.IntConsumer va) throws Exception {
     if (!f.matches("Verdy-[0-9.]{1,12}\\.apk")) return "ajeno";
-    int yo = ++turno; HttpURLConnection h = abre(f);
-    try (InputStream i = h.getInputStream(); OutputStream o = new FileOutputStream(nuevo(c))) {
+    int yo = ++turno;
+    synchronized (LLAVE) { return yo != turno ? "cancelada" : baja(c, f, sha, va, yo); }
+  }
+  static final Object LLAVE = new Object();
+  private static String baja(Context c, String f, String sha, java.util.function.IntConsumer va, int yo) throws Exception {
+    File parte = new File(nuevo(c).getPath() + ".parte"); HttpURLConnection h = abre(f);
+    try (InputStream i = h.getInputStream(); OutputStream o = new FileOutputStream(parte)) {
       long to = Math.max(1, h.getContentLengthLong()), k = 0; int n, u = -1; byte[] t = new byte[65536];
       while ((n = i.read(t)) > 0) { if (yo != turno) return "cancelada"; o.write(t, 0, n); k += n; int p = (int) Math.min(100, k * 100 / to); if (p != u) va.accept(u = p); }
     } finally { h.disconnect(); }
+    if (!parte.renameTo(nuevo(c))) return "incompleto";
     return revisa(c, sha);
   }
 
@@ -73,6 +79,11 @@ class Act {
   public static class Rx extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
       int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+      if (s != PackageInstaller.STATUS_SUCCESS && !Main.visible) { // Verdy está cerrada: no se abre nada, queda el aviso
+        SharedPreferences sp = c.getSharedPreferences("act", 0);
+        if (s != PackageInstaller.STATUS_PENDING_USER_ACTION) android.util.Log.w("Nido", "instalar " + s);
+        avisa(c, sp.getInt("sola", 0), sp.getString("nom", ""), true); return;
+      }
       if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) {
         Intent q = i.getParcelableExtra(Intent.EXTRA_INTENT);
         if (q != null) try { c.startActivity(q.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (ActivityNotFoundException | SecurityException e) { }
@@ -91,20 +102,38 @@ class Act {
   }
   static NotificationManager canal(Context c) { NotificationManager nm = c.getSystemService(NotificationManager.class); nm.createNotificationChannel(new NotificationChannel(CH, "Actualizaciones de Verdy", NotificationManager.IMPORTANCE_DEFAULT)); return nm; }
 
-  /** Con la app cerrada, busca cada seis horas. */
+  /** En segundo plano, cada seis horas: busca, descarga con wifi y, si Verdy está cerrada, se instala sola. */
   static void busca(Context c) {
     SharedPreferences sp = c.getSharedPreferences("act", 0); long t = System.currentTimeMillis();
     if (Math.abs(t - sp.getLong("t", 0)) < 21600000L) return;
-    try { JSONObject o = new JSONObject(info()); sp.edit().putLong("t", t).commit(); avisa(c, o.getInt("vc"), o.optString("v")); } catch (IOException | JSONException e) { android.util.Log.w("Nido", "versión: " + e.getClass().getSimpleName()); }
+    try {
+      JSONObject o = new JSONObject(info()); int vc = o.getInt("vc");
+      if (vc > mia(c)) {
+        boolean lista = nuevo(c).isFile() && revisa(c, o.getString("sha")).isEmpty();
+        if (!lista && !c.getSystemService(android.net.ConnectivityManager.class).isActiveNetworkMetered()) {
+          String r = baja(c, o.getString("f"), o.getString("sha"), p -> { });
+          if (r.equals("incompleto")) return; // se vuelve a intentar en el próximo turno
+          lista = r.isEmpty();
+        }
+        // Una sola vez por versión: si el teléfono pide confirmar, queda el aviso.
+        if (lista && Build.VERSION.SDK_INT >= 31 && !Main.visible && c.getPackageManager().canRequestPackageInstalls() && sp.getInt("sola", 0) < vc) {
+          sp.edit().putInt("sola", vc).putLong("t", t).putString("nom", o.optString("v")).commit();
+          instala(c);
+          return;
+        }
+        avisa(c, vc, o.optString("v"), lista);
+      }
+      sp.edit().putLong("t", t).commit();
+    } catch (Exception e) { android.util.Log.w("Nido", "versión: " + e.getClass().getSimpleName()); }
   }
   /** Avisa una vez por versión, con la app cerrada. */
-  static synchronized void avisa(Context c, int vc, String v) {
+  static synchronized void avisa(Context c, int vc, String v, boolean lista) {
     SharedPreferences sp = c.getSharedPreferences("act", 0);
     if (vc <= mia(c) || sp.getInt("v", 0) >= vc) return;
     NotificationManager nm = canal(c);
     if (!nm.areNotificationsEnabled()) return;
     PendingIntent open = PendingIntent.getActivity(c, 6, new Intent(c, Main.class).setAction(Wid.GO + "version"), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    nm.notify("version", 3, new Notification.Builder(c, CH).setSmallIcon(R.drawable.bell).setColor(0xFF1B6B3A).setContentTitle("Hay una versión nueva de Verdy").setContentText("Toca para descargar la " + v + ".").setAutoCancel(true).setContentIntent(open).build());
+    nm.notify("version", 3, new Notification.Builder(c, CH).setSmallIcon(R.drawable.bell).setColor(0xFF1B6B3A).setContentTitle(lista ? "La versión nueva de Verdy ya se descargó" : "Hay una versión nueva de Verdy").setContentText(lista ? "Toca para instalar la " + v + "." : "Toca para actualizar a la " + v + ".").setAutoCancel(true).setContentIntent(open).build());
     sp.edit().putInt("v", vc).commit();
   }
 }
