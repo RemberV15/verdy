@@ -127,33 +127,33 @@ class Act {
   }
   static NotificationManager canal(Context c) { NotificationManager nm = c.getSystemService(NotificationManager.class); nm.createNotificationChannel(new NotificationChannel(CH, "Actualizaciones de Verdy", NotificationManager.IMPORTANCE_HIGH)); nm.deleteNotificationChannel("actualizacion"); return nm; }
 
-  /** Cada persona elige: que Verdy busque actualizaciones (lo normal) o buscarlas a mano. */
+  /** Cada persona elige: automática (lo normal), o a mano: solo un aviso cada 2 días y nada se descarga. */
   static boolean sola(Context c) { return c.getSharedPreferences("act", 0).getBoolean("auto", true); }
   static void modo(Context c, boolean auto) {
-    c.getSharedPreferences("act", 0).edit().putBoolean("auto", auto).putLong("t", 0).putLong("tm", 0).commit();
+    c.getSharedPreferences("act", 0).edit().putBoolean("auto", auto).putLong("t", 0).putLong("tm", auto ? 0 : System.currentTimeMillis()).commit();
     vivo(c);
     if (!auto) canal(c).cancel("version", 3);
   }
 
   static final String REVISA = "app.nido.REVISA";
-  static final long CADA = 1800000L;
+  static final long CADA = 1800000L, DOSDIAS = 172800000L; // automática cada 30 minutos; a mano cada 2 días
   /** Mantiene puesta la revisión. Las tareas de fondo se retrasan o se borran cuando el teléfono duerme la app; esta alarma, igual que la de los recordatorios, sí la despierta. */
   static void vivo(Context c) {
     Sol.pon(c);
     AlarmManager am = c.getSystemService(AlarmManager.class);
     PendingIntent p = PendingIntent.getBroadcast(c, 9, new Intent(c, Alarm.class).setAction(REVISA), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    if (!sola(c)) { am.cancel(p); return; }
     long at = System.currentTimeMillis() + CADA;
+    if (!sola(c)) at = Math.max(at, c.getSharedPreferences("act", 0).getLong("tm", 0) + DOSDIAS);
     if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
   }
-  /** Revisión corta: solo mira si hay versión nueva y avisa. La descarga queda para la tarea de fondo. */
+  /** Revisión corta: solo mira si hay versión nueva y avisa. En automático la descarga queda para la tarea de fondo; a mano no se descarga nada. */
   static void mira(Context c) {
-    if (!sola(c)) return;
     SharedPreferences sp = c.getSharedPreferences("act", 0); long t = System.currentTimeMillis();
-    if (Math.abs(t - sp.getLong("tm", 0)) < 600000L) return;
+    if (Math.abs(t - sp.getLong("tm", 0)) < (sola(c) ? 600000L : DOSDIAS)) return;
     try {
       JSONObject o = new JSONObject(info()); int vc = o.getInt("vc");
       sp.edit().putLong("tm", t).commit();
+      if (!sola(c)) vivo(c); // la siguiente, dentro de 2 días
       if (vc <= mia(c)) return;
       avisa(c, vc, o.optString("v"), false);
       sp.edit().putInt("hay", vc).commit();
@@ -190,9 +190,8 @@ class Act {
   }
   /** Aviso en la barra de notificaciones, una vez por versión; otra más si ya se descargó y el teléfono pide confirmar. */
   static synchronized void avisa(Context c, int vc, String v, boolean lista) {
-    if (!sola(c) && !lista) return;
     SharedPreferences sp = c.getSharedPreferences("act", 0);
-    if (vc <= mia(c) || sp.getInt(lista ? "vl" : "v", 0) >= vc) return;
+    if (vc <= mia(c) || (sola(c) || lista) && sp.getInt(lista ? "vl" : "v", 0) >= vc) return; // a mano se recuerda en cada búsqueda
     NotificationManager nm = canal(c);
     if (!nm.areNotificationsEnabled()) return;
     PendingIntent open = PendingIntent.getActivity(c, 6, new Intent(c, Main.class).setAction(Wid.GO + "version"), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

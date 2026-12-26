@@ -1,12 +1,11 @@
 {
- "vc": 26,
- "v": "1.26",
- "f": "Verdy-1.26.apk",
- "sz": 4605091,
- "sha": "f2e6ee052aaa7a3f3d3bef0c85cf6bf9d1305d2e061016d794be7890fae4aba3",
- "txt": "El aviso de que hay una versión nueva ahora llega más pronto, aunque no abras Verdy.",
+ "vc": 27,
+ "v": "1.27",
+ "f": "Verdy-1.27.apk",
+ "sz": 4609187,
+ "sha": "2114bbf357e87be000c39c28f26788cb7751dbc86a330a45d647798a6c786917",
+ "txt": "Si tienes las actualizaciones en Manual, Verdy ahora busca cada 2 días y te avisa. No descarga nada hasta que tú toques Actualizar.",
  "tec": [
-  "La búsqueda de versiones usa una alarma cada 30 minutos, igual que los recordatorios, además de la tarea de fondo que el teléfono puede retrasar.",
-  "La alarma se renueva al abrir Verdy, al reiniciar el teléfono, al actualizar y al tocar un widget."
+  "En Manual la alarma de revisión se pone cada 2 días y solo consulta el archivo de versión; en Automática sigue cada 30 minutos."
  ]
 }
