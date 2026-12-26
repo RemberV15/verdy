@@ -1,12 +1,11 @@
 {
- "vc": 29,
- "v": "1.29",
- "f": "Verdy-1.29.apk",
+ "vc": 30,
+ "v": "1.30",
+ "f": "Verdy-1.30.apk",
  "sz": 4613355,
- "sha": "19ea6093c014c0c636d891b598b797627ad3c9764c191651b80839126e4c5a12",
- "txt": "En Trabajo ya puedes agregar tu horario laboral y cuánto ganas. Verdy calcula cuánto llevas y, al tocar Me pagaron, lo suma a Mi dinero.",
+ "sha": "f5d695a5479d0fcac7cf1cb982a71f76411ce1c6917d024c4ae898f5e6ea70e2",
+ "txt": "El horario laboral ahora puede ser Fijo, Medio tiempo o Personalizado, con las horas de cada día.",
  "tec": [
-  "El horario laboral se guarda como las clases, ligado a un trabajo, y admite salir al día siguiente.",
-  "El sueldo va en el trabajo; cada pago es un ingreso con la quincena o el mes que cubre, para no anotarlo dos veces."
+  "El horario personalizado se guarda como un registro por cada grupo de días con las mismas horas, así el calendario, los widgets y el sueldo no cambian."
  ]
 }
