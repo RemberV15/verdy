@@ -18,7 +18,7 @@ public class Main extends Activity {
     String a = i == null ? null : i.getAction();
     if (a == null || !a.startsWith(Wid.GO) || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return "";
     a = a.substring(Wid.GO.length());
-    return java.util.Arrays.asList("hoy", "calendario", "dinero", "dictar", "gaste", "pendiente", "personas", "nota", "pareja", "version").contains(a) || a.matches("ver:[a-z0-9]{1,40}") ? a : "";
+    return java.util.Arrays.asList("hoy", "calendario", "dinero", "dictar", "gaste", "pendiente", "personas", "nota", "pareja", "version").contains(a) || a.matches("ver:[a-z0-9]{1,40}|dia:[0-9]{4}-[0-9]{2}-[0-9]{2}") ? a : "";
   }
 
   @Override protected void onCreate(Bundle b) {
@@ -188,7 +188,7 @@ public class Main extends Activity {
     @JavascriptInterface public boolean pinWidget(String which) {
       android.appwidget.AppWidgetManager m = getSystemService(android.appwidget.AppWidgetManager.class);
       if (!m.isRequestPinAppWidgetSupported()) return false;
-      Class<?> c = "nota".equals(which) ? Wid.Nota.class : "dinero".equals(which) ? Wid.Dinero.class : "cal".equals(which) ? Wid.Cal.class : Wid.Fechas.class;
+      Class<?> c = "nota".equals(which) ? Wid.Nota.class : "dinero".equals(which) ? Wid.Dinero.class : "cal".equals(which) ? Wid.Cal.class : "agenda".equals(which) ? Wid.Agenda.class : Wid.Fechas.class;
       return m.requestPinAppWidget(new ComponentName(Main.this, c), null, null);
     }
     @JavascriptInterface public void listen() {

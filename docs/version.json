@@ -1,12 +1,12 @@
 {
- "vc": 24,
- "v": "1.24",
- "f": "Verdy-1.24.apk",
- "sz": 4582857,
- "sha": "28334413cfc9e87d30caeb6afcb968706dc80ad093ff85be554098b15ab114e1",
- "txt": "El widget de tareas ahora tiene categorías: muévete con las flechas, completa con el círculo y toca una tarea o cita para abrirla.",
+ "vc": 25,
+ "v": "1.25",
+ "f": "Verdy-1.25.apk",
+ "sz": 4605091,
+ "sha": "d615339a5d526f73a3def71f23df8cd70fc3b73d4d786fee2973e4f9f68ea797",
+ "txt": "Los widgets tienen un nuevo diseño, dejan ver tu fondo de pantalla y ya responden aunque lleves rato sin abrir Verdy. También hay uno nuevo: Agenda.",
  "tec": [
-  "Lo completado en el widget espera 8 segundos por si se deshace y se guarda en segundo plano; si el teléfono no lo deja, al abrir Verdy.",
-  "Los datos del widget llevan identificador y categoría, e incluyen tareas sin fecha."
+  "Los toques de los widgets abren una pantalla invisible en vez de un aviso interno, que el teléfono bloquea al dormir la app.",
+  "Se redibujan cada hora sin internet y cada 3 horas traen lo nuevo; lo completado sin internet se sube al volver la conexión."
  ]
 }

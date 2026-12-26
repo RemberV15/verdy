@@ -14,11 +14,14 @@
 <application android:label="Verdy" android:icon="@mipmap/ic" android:theme="@style/T" android:allowBackup="false">
 <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+<activity android:name=".Toque" android:exported="false" android:theme="@style/Nada" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true"/>
+<activity android:name=".Elige" android:exported="false" android:theme="@style/Hoja" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true"/>
 <service android:name=".Tic" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
 <service android:name=".Sol" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
 <receiver android:name=".Act$Rx" android:exported="false"/>
 <receiver android:name=".Alarm" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
-<receiver android:name=".Wid$Fechas" android:label="Tareas y fechas" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wf"/></receiver>
+<receiver android:name=".Wid$Fechas" android:label="Tareas" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wf"/></receiver>
+<receiver android:name=".Wid$Agenda" android:label="Agenda" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wa"/></receiver>
 <receiver android:name=".Wid$Dinero" android:label="Mi dinero" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wd"/></receiver>
 <receiver android:name=".Wid$Cal" android:label="Calendario" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wc"/></receiver>
 <receiver android:name=".Wid$Nota" android:label="Nota de mi pareja" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/wn"/></receiver>
