@@ -56,9 +56,15 @@ class Act {
     avisa(c, vc, o.optString("v"), false);
     try { prepara(c, o); } catch (Exception e) { android.util.Log.w("Nido", "descarga: " + e.getClass().getSimpleName()); }
   }
+  /** El teléfono pide confirmar aunque Verdy ya se instale a sí misma: no se promete ni se intenta más. */
+  static boolean pide(Context c) { SharedPreferences sp = c.getSharedPreferences("act", 0); return sp.contains("pide") ? sp.getBoolean("pide", false) : sp.getInt("vl", 0) > 0; }
+  static void pidio(Context c) {
+    if (Build.VERSION.SDK_INT < 31) return;
+    try { if (c.getPackageName().equals(c.getPackageManager().getInstallSourceInfo(c.getPackageName()).getInstallingPackageName())) c.getSharedPreferences("act", 0).edit().putBoolean("pide", true).commit(); } catch (PackageManager.NameNotFoundException e) { }
+  }
   /** Si puede instalarse sola, sin botones. Se intenta una vez por versión; si el teléfono pide confirmar, ya no. */
   static boolean puede(Context c, int vc) {
-    return Build.VERSION.SDK_INT >= 31 && sola(c) && c.getPackageManager().canRequestPackageInstalls() && c.getSharedPreferences("act", 0).getInt("sola", 0) < vc;
+    return Build.VERSION.SDK_INT >= 31 && sola(c) && !pide(c) && c.getPackageManager().canRequestPackageInstalls() && c.getSharedPreferences("act", 0).getInt("sola", 0) < vc;
   }
   /** Al salir de Verdy: si hay versión nueva pendiente, se instala a los pocos minutos. */
   static void alSalir(Context c) {
@@ -100,10 +106,46 @@ class Act {
     } catch (IOException | RuntimeException e) { pi.abandonSession(id); throw e; }
   }
 
+  /** Instalación pedida con el botón. Si el análisis del teléfono la interrumpe, se retoma al volver a Verdy. */
+  static final long RATO = 600000L;
+  static volatile Intent conf; static volatile long mano, abierto; static volatile int otra;
+  static boolean enMano() { return System.currentTimeMillis() - mano < RATO; }
+  static void mano(Context c, int vc) { mano = System.currentTimeMillis(); otra = 0; conf = null; c.getSharedPreferences("act", 0).edit().putLong("mano", mano).putInt("manoVc", vc).commit(); }
+  /** La app se cerró a media instalación: al abrir se vuelve a mostrar la ventana. Solo una vez. */
+  static boolean pendiente(Context c) {
+    SharedPreferences sp = c.getSharedPreferences("act", 0); long t = sp.getLong("mano", 0);
+    if (t == 0 || t == mano) return false;
+    sp.edit().remove("mano").commit();
+    return System.currentTimeMillis() - t < RATO && sp.getInt("manoVc", 0) > mia(c);
+  }
+  static boolean confirma(Context c, Intent q) {
+    try { abierto = System.currentTimeMillis(); c.startActivity(new Intent(q).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (ActivityNotFoundException | SecurityException e) { return false; }
+  }
+  /** Al volver a Verdy con la confirmación a medias: se abre otra vez, una sola vez; después queda el botón. */
+  static void sigue(Context c) {
+    if (conf == null || !enMano() || System.currentTimeMillis() - abierto < 1500) return;
+    if (otra++ == 0 && confirma(c, conf)) return;
+    Main.act(PackageInstaller.STATUS_FAILURE_ABORTED);
+  }
+
   /** Lo que responde Android al instalar. */
   public static class Rx extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
       int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+      if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) pidio(c);
+      if (enMano()) {
+        Intent q = s == PackageInstaller.STATUS_PENDING_USER_ACTION ? i.getParcelableExtra(Intent.EXTRA_INTENT) : null;
+        if (q != null && confirma(c, q)) { conf = q; return; }
+        conf = null;
+        if (s == PackageInstaller.STATUS_SUCCESS) return;
+        // Duró lo suficiente para ser el análisis y no un "Cancelar": se intenta de nuevo una vez.
+        if (s == PackageInstaller.STATUS_FAILURE_ABORTED && System.currentTimeMillis() - abierto > 6000 && otra++ == 0 && nuevo(c).isFile()) {
+          Context a = c.getApplicationContext();
+          new Thread(() -> { try { instala(a); } catch (IOException | RuntimeException e) { Main.act(PackageInstaller.STATUS_FAILURE_ABORTED); } }).start();
+          return;
+        }
+        android.util.Log.w("Nido", "instalar " + s); Main.act(s == PackageInstaller.STATUS_PENDING_USER_ACTION ? PackageInstaller.STATUS_FAILURE : s); return;
+      }
       if (s != PackageInstaller.STATUS_SUCCESS && !Main.visible) { // Verdy está cerrada: no se abre nada, queda el aviso
         SharedPreferences sp = c.getSharedPreferences("act", 0);
         if (s != PackageInstaller.STATUS_PENDING_USER_ACTION) android.util.Log.w("Nido", "instalar " + s);
@@ -140,6 +182,7 @@ class Act {
   /** Mantiene puesta la revisión. Las tareas de fondo se retrasan o se borran cuando el teléfono duerme la app; esta alarma, igual que la de los recordatorios, sí la despierta. */
   static void vivo(Context c) {
     Sol.pon(c);
+    if (!c.getSharedPreferences("act", 0).contains("pide")) c.getSharedPreferences("act", 0).edit().putBoolean("pide", pide(c)).commit();
     AlarmManager am = c.getSystemService(AlarmManager.class);
     PendingIntent p = PendingIntent.getBroadcast(c, 9, new Intent(c, Alarm.class).setAction(REVISA), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     long at = System.currentTimeMillis() + CADA;
@@ -157,7 +200,7 @@ class Act {
       if (vc <= mia(c)) return;
       avisa(c, vc, o.optString("v"), false);
       sp.edit().putInt("hay", vc).commit();
-      if (!Main.visible && puede(c, vc)) Sol.pronto(c);
+      if (!Main.visible && (puede(c, vc) || sola(c) && pide(c))) Sol.pronto(c);
     } catch (Exception e) { android.util.Log.w("Nido", "revisar: " + e.getClass().getSimpleName()); }
   }
 
@@ -184,6 +227,7 @@ class Act {
           instala(c);
           return;
         }
+        if (lista && visto && !Main.visible && pide(c)) { sp.edit().putBoolean("pide", true).commit(); avisa(c, vc, o.optString("v"), true); }
       }
       sp.edit().putLong("t", t).commit();
     } catch (Exception e) { android.util.Log.w("Nido", "versión: " + e.getClass().getSimpleName()); }

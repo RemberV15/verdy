@@ -1,11 +1,12 @@
 {
- "vc": 27,
- "v": "1.27",
- "f": "Verdy-1.27.apk",
- "sz": 4609187,
- "sha": "2114bbf357e87be000c39c28f26788cb7751dbc86a330a45d647798a6c786917",
- "txt": "Si tienes las actualizaciones en Manual, Verdy ahora busca cada 2 días y te avisa. No descarga nada hasta que tú toques Actualizar.",
+ "vc": 28,
+ "v": "1.28",
+ "f": "Verdy-1.28.apk",
+ "sz": 4609259,
+ "sha": "2e81e021d7e9554a4f918bda3bacc90deaecdfdd71f68f4401aa440d4e9f4d43",
+ "txt": "El menú de categorías del widget de tareas ahora es pequeño y sale junto al título. Y si el teléfono interrumpe la actualización para analizar la app, Verdy la retoma: ya no empiezas de nuevo.",
  "tec": [
-  "En Manual la alarma de revisión se pone cada 2 días y solo consulta el archivo de versión; en Automática sigue cada 30 minutos."
+  "Si la instalación se interrumpe, se vuelve a abrir la confirmación una vez; si no, queda el botón Instalar con la descarga guardada.",
+  "Si Android pide confirmar aun cuando Verdy es su propio instalador, se deja de intentar la instalación sin botones y se avisa cuando ya está descargada."
  ]
 }

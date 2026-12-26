@@ -95,7 +95,7 @@ public class Main extends Activity {
   static volatile boolean visible; static volatile long oculta; static volatile boolean eligiendo;
   @Override protected void onStop() { super.onStop(); Act.alSalir(getApplicationContext()); }
   @Override protected void onPause() { super.onPause(); visible = false; oculta = System.currentTimeMillis(); if (voice != null && !asking) voice.cancel(); }
-  @Override protected void onResume() { super.onResume(); visible = true; asking = false; Act.vivo(this); told(); }
+  @Override protected void onResume() { super.onResume(); visible = true; asking = false; Act.vivo(this); told(); if (w != null) w.postDelayed(() -> { if (visible) Act.sigue(this); }, 700); }
   @Override protected void onDestroy() { eligiendo = false; if (voice != null) voice.close(); super.onDestroy(); }
 
   // Permisos
@@ -169,6 +169,9 @@ public class Main extends Activity {
     }
     @JavascriptInterface public void actPara() { Act.turno++; }
     @JavascriptInterface public boolean actLista(String sha) { try { return Act.nuevo(Main.this).isFile() && Act.revisa(Main.this, sha).isEmpty(); } catch (Exception e) { return false; } }
+    @JavascriptInterface public boolean actPide() { return Act.pide(getApplicationContext()); }
+    @JavascriptInterface public void actMano(int vc) { Act.mano(getApplicationContext(), vc); }
+    @JavascriptInterface public boolean actSigue() { return Act.pendiente(getApplicationContext()); }
     @JavascriptInterface public boolean actInstala() {
       if (!getPackageManager().canRequestPackageInstalls()) return false;
       try { Act.instala(getApplicationContext()); } catch (java.io.IOException | RuntimeException e) { android.util.Log.e("Nido", "instalar", e); act(1); }
