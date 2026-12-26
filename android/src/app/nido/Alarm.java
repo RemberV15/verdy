@@ -8,7 +8,11 @@ public class Alarm extends BroadcastReceiver {
   static final String CH = "avisos";
   static SharedPreferences sp(Context c) { return c.getSharedPreferences("avisos", 0); }
 
-  @Override public void onReceive(Context c, Intent i) { if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) Act.lista(c); tick(c); }
+  @Override public void onReceive(Context c, Intent i) { if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) Act.lista(c);
+    Act.vivo(c);
+    if (Act.REVISA.equals(i.getAction())) { PendingResult r = goAsync(); new Thread(() -> { try { Act.mira(c.getApplicationContext()); } finally { if (r != null) r.finish(); } }).start(); return; }
+    tick(c);
+  }
 
   /** La página manda la lista completa de pendientes con fecha. */
   static synchronized void replace(Context c, String json) throws JSONException {

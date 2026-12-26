@@ -1,12 +1,12 @@
 {
- "vc": 25,
- "v": "1.25",
- "f": "Verdy-1.25.apk",
+ "vc": 26,
+ "v": "1.26",
+ "f": "Verdy-1.26.apk",
  "sz": 4605091,
- "sha": "d615339a5d526f73a3def71f23df8cd70fc3b73d4d786fee2973e4f9f68ea797",
- "txt": "Los widgets tienen un nuevo diseño, dejan ver tu fondo de pantalla y ya responden aunque lleves rato sin abrir Verdy. También hay uno nuevo: Agenda.",
+ "sha": "f2e6ee052aaa7a3f3d3bef0c85cf6bf9d1305d2e061016d794be7890fae4aba3",
+ "txt": "El aviso de que hay una versión nueva ahora llega más pronto, aunque no abras Verdy.",
  "tec": [
-  "Los toques de los widgets abren una pantalla invisible en vez de un aviso interno, que el teléfono bloquea al dormir la app.",
-  "Se redibujan cada hora sin internet y cada 3 horas traen lo nuevo; lo completado sin internet se sube al volver la conexión."
+  "La búsqueda de versiones usa una alarma cada 30 minutos, igual que los recordatorios, además de la tarea de fondo que el teléfono puede retrasar.",
+  "La alarma se renueva al abrir Verdy, al reiniciar el teléfono, al actualizar y al tocar un widget."
  ]
 }

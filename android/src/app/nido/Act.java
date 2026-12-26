@@ -130,8 +130,35 @@ class Act {
   /** Cada persona elige: que Verdy busque actualizaciones (lo normal) o buscarlas a mano. */
   static boolean sola(Context c) { return c.getSharedPreferences("act", 0).getBoolean("auto", true); }
   static void modo(Context c, boolean auto) {
-    c.getSharedPreferences("act", 0).edit().putBoolean("auto", auto).putLong("t", 0).commit();
+    c.getSharedPreferences("act", 0).edit().putBoolean("auto", auto).putLong("t", 0).putLong("tm", 0).commit();
+    vivo(c);
     if (!auto) canal(c).cancel("version", 3);
+  }
+
+  static final String REVISA = "app.nido.REVISA";
+  static final long CADA = 1800000L;
+  /** Mantiene puesta la revisión. Las tareas de fondo se retrasan o se borran cuando el teléfono duerme la app; esta alarma, igual que la de los recordatorios, sí la despierta. */
+  static void vivo(Context c) {
+    Sol.pon(c);
+    AlarmManager am = c.getSystemService(AlarmManager.class);
+    PendingIntent p = PendingIntent.getBroadcast(c, 9, new Intent(c, Alarm.class).setAction(REVISA), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    if (!sola(c)) { am.cancel(p); return; }
+    long at = System.currentTimeMillis() + CADA;
+    if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+  }
+  /** Revisión corta: solo mira si hay versión nueva y avisa. La descarga queda para la tarea de fondo. */
+  static void mira(Context c) {
+    if (!sola(c)) return;
+    SharedPreferences sp = c.getSharedPreferences("act", 0); long t = System.currentTimeMillis();
+    if (Math.abs(t - sp.getLong("tm", 0)) < 600000L) return;
+    try {
+      JSONObject o = new JSONObject(info()); int vc = o.getInt("vc");
+      sp.edit().putLong("tm", t).commit();
+      if (vc <= mia(c)) return;
+      avisa(c, vc, o.optString("v"), false);
+      sp.edit().putInt("hay", vc).commit();
+      if (!Main.visible && puede(c, vc)) Sol.pronto(c);
+    } catch (Exception e) { android.util.Log.w("Nido", "revisar: " + e.getClass().getSimpleName()); }
   }
 
   /** En segundo plano, cada 15 minutos: busca, avisa, descarga con wifi y, si Verdy está cerrada, se instala sola. */

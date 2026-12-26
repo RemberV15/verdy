@@ -24,7 +24,6 @@ public class Main extends Activity {
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
     Alarm.channel(this);
-    Sol.pon(this);
     if (b == null) go = dest(getIntent());
     yo = new java.lang.ref.WeakReference<>(this);
     w = new WebView(this);
@@ -96,7 +95,7 @@ public class Main extends Activity {
   static volatile boolean visible; static volatile long oculta; static volatile boolean eligiendo;
   @Override protected void onStop() { super.onStop(); Act.alSalir(getApplicationContext()); }
   @Override protected void onPause() { super.onPause(); visible = false; oculta = System.currentTimeMillis(); if (voice != null && !asking) voice.cancel(); }
-  @Override protected void onResume() { super.onResume(); visible = true; asking = false; told(); }
+  @Override protected void onResume() { super.onResume(); visible = true; asking = false; Act.vivo(this); told(); }
   @Override protected void onDestroy() { eligiendo = false; if (voice != null) voice.close(); super.onDestroy(); }
 
   // Permisos
