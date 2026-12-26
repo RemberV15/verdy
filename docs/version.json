@@ -1,12 +1,12 @@
 {
- "vc": 28,
- "v": "1.28",
- "f": "Verdy-1.28.apk",
- "sz": 4609259,
- "sha": "2e81e021d7e9554a4f918bda3bacc90deaecdfdd71f68f4401aa440d4e9f4d43",
- "txt": "El menú de categorías del widget de tareas ahora es pequeño y sale junto al título. Y si el teléfono interrumpe la actualización para analizar la app, Verdy la retoma: ya no empiezas de nuevo.",
+ "vc": 29,
+ "v": "1.29",
+ "f": "Verdy-1.29.apk",
+ "sz": 4613355,
+ "sha": "19ea6093c014c0c636d891b598b797627ad3c9764c191651b80839126e4c5a12",
+ "txt": "En Trabajo ya puedes agregar tu horario laboral y cuánto ganas. Verdy calcula cuánto llevas y, al tocar Me pagaron, lo suma a Mi dinero.",
  "tec": [
-  "Si la instalación se interrumpe, se vuelve a abrir la confirmación una vez; si no, queda el botón Instalar con la descarga guardada.",
-  "Si Android pide confirmar aun cuando Verdy es su propio instalador, se deja de intentar la instalación sin botones y se avisa cuando ya está descargada."
+  "El horario laboral se guarda como las clases, ligado a un trabajo, y admite salir al día siguiente.",
+  "El sueldo va en el trabajo; cada pago es un ingreso con la quincena o el mes que cubre, para no anotarlo dos veces."
  ]
 }

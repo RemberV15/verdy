@@ -206,7 +206,7 @@ public abstract class Wid extends AppWidgetProvider {
       JSONObject o = l.optJSONObject(i);
       String f = o.optString("d"), k = o.optString("k"), a = o.optString("h"), z = o.optString("e"), it = o.optString("i");
       boolean tarea = k.equals("t");
-      if (f.isEmpty() || f.compareTo(hoy) < 0 && !(tarea && o.optInt("v") == 1) || f.equals(hoy) && !z.isEmpty() && z.compareTo(ya) <= 0) continue;
+      if (f.isEmpty() || f.compareTo(hoy) < 0 && !(tarea && o.optInt("v") == 1) || f.equals(hoy) && z.compareTo(a) > 0 && z.compareTo(ya) <= 0) continue;
       if (tarea && cola.has(it) && cola.optJSONObject(it).optString("d").equals(f)) continue;
       if (f.compareTo(dia) > 0) {
         if (fs.isEmpty()) fs.add(vacio(c, "Nada para hoy."));
