@@ -1,11 +1,16 @@
 {
- "vc": 30,
- "v": "1.30",
- "f": "Verdy-1.30.apk",
+ "vc": 31,
+ "v": "1.31",
+ "f": "Verdy-1.31.apk",
  "sz": 4613355,
- "sha": "f5d695a5479d0fcac7cf1cb982a71f76411ce1c6917d024c4ae898f5e6ea70e2",
- "txt": "El horario laboral ahora puede ser Fijo, Medio tiempo o Personalizado, con las horas de cada día.",
+ "sha": "f845fde1a532078b5239e65def2bf051302318a0d6b58fcc5c838226552cd7b8",
+ "txt": "Verdy ya está para Windows. La descargas en la computadora desde la misma página y entras con tu misma cuenta.",
  "tec": [
-  "El horario personalizado se guarda como un registro por cada grupo de días con las mismas horas, así el calendario, los widgets y el sueldo no cambian."
- ]
+  "Windows: programa de escritorio con WebView2, instalación por usuario, avisos y actualizaciones propias. Usa la misma página que Android."
+ ],
+ "win": {
+  "f": "Verdy-1.31.exe",
+  "sz": 5857280,
+  "sha": "aae0b8a62e395392fc6778670389c44f02e0c6b3849593dfe9c173652a364879"
+ }
 }
