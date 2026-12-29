@@ -1,15 +1,3 @@
-dist/
-android/build/
 *.jks
-android/firma.txt
-firebase/config.js
-firebase/fb.js
-firebase/public/
-/*.apk*
-
-windows/web.zip
-windows/build/
-windows/bin/
-windows/obj/
-*.exe
-!docs/*.exe
+.env
+firma.txt
