@@ -1,16 +1,18 @@
 {
- "vc": 31,
- "v": "1.31",
- "f": "Verdy-1.31.apk",
- "sz": 4613355,
- "sha": "f845fde1a532078b5239e65def2bf051302318a0d6b58fcc5c838226552cd7b8",
- "txt": "Verdy ya está para Windows. La descargas en la computadora desde la misma página y entras con tu misma cuenta.",
+ "vc": 32,
+ "v": "1.32",
+ "f": "Verdy-1.32.apk",
+ "sz": 4760811,
+ "sha": "0a12edbab95d22c93a356c54c9f543e24594cdb979eec2003487d8dae0ebe880",
+ "txt": "Nuevo apartado Juegos, con Impostor+ y EquisCero. En la computadora, Verdy tiene su propio diseño, con menú a la izquierda y calendario grande.",
  "tec": [
-  "Windows: programa de escritorio con WebView2, instalación por usuario, avisos y actualizaciones propias. Usa la misma página que Android."
+  "Juegos lleva su propia XP, separada de la de tareas.",
+  "Las cuentas nuevas entran al confirmar su correo, sin aprobación. Necesita las reglas nuevas en Firebase.",
+  "El código pasó a un repositorio privado; aquí solo quedan las descargas."
  ],
  "win": {
-  "f": "Verdy-1.31.exe",
-  "sz": 5857280,
-  "sha": "aae0b8a62e395392fc6778670389c44f02e0c6b3849593dfe9c173652a364879"
+  "f": "Verdy-1.32.exe",
+  "sz": 6005248,
+  "sha": "bbc69fda598f81b8114d57ace244340721e77827c4930e277f7b338a7eceab03"
  }
 }
