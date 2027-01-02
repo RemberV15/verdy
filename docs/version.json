@@ -1,23 +1,23 @@
 {
- "vc": 32,
- "v": "1.32",
- "f": "Verdy-1.32.apk",
- "sz": 4760811,
- "sha": "0a12edbab95d22c93a356c54c9f543e24594cdb979eec2003487d8dae0ebe880",
- "txt": "Nuevo apartado Juegos, con Impostor+ y EquisCero. En la computadora, Verdy tiene su propio diseño, con menú a la izquierda y calendario grande.",
+ "vc": 33,
+ "v": "1.33",
+ "f": "Verdy-1.33.apk",
+ "sz": 4777195,
+ "sha": "fba10c2ff384d43f55893ff969e77c140e3bba8fac423a77a86bb4b20837107b",
+ "txt": "Inicio ahora tiene tres apartados: Organización, Contabilidad y Videojuegos. Impostor+ tiene animaciones, sonidos, paquetes que puedes crear y salas en línea. Los juegos cubren toda la pantalla.",
  "tec": [
-  "Juegos lleva su propia XP, separada de la de tareas.",
-  "Las cuentas nuevas entran al confirmar su correo, sin aprobación. Necesita las reglas nuevas en Firebase.",
-  "El código pasó a un repositorio privado; aquí solo quedan las descargas."
+  "Las salas en línea usan la colección salas de Firestore. Hay que pegar las reglas nuevas para que funcionen.",
+  "Verdy en Linux se actualiza sola; la 1.33 se instala a mano una última vez.",
+  "El menú de categorías del widget se abre junto al título."
  ],
  "win": {
-  "f": "Verdy-1.32.exe",
-  "sz": 6005248,
-  "sha": "bbc69fda598f81b8114d57ace244340721e77827c4930e277f7b338a7eceab03"
+  "f": "Verdy-1.33.exe",
+  "sz": 6021120,
+  "sha": "e2d99beb1a4e763968a99a9013326785626b91691157312a6f4b9aecfa9cca61"
  },
  "lin": {
-  "f": "Verdy-1.32-linux.tar.gz",
-  "sz": 4653049,
-  "sha": "e6fc639afa74c356ec808975f7d91984022a6b995f15b6aa5242dc9c9249f6a9"
+  "f": "Verdy-1.33-linux.tar.gz",
+  "sz": 4669611,
+  "sha": "a43271ab8e544fbba8a216e4843b9ad7080963d7ae4ea3e87f0a4f23b3838925"
  }
 }
