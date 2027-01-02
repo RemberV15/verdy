@@ -1,6 +1,6 @@
 # Verdy
 
-App para organizar tareas, estudio, dinero, familia y pareja. Para Android y Windows.
+App para organizar tareas, estudio, dinero, familia y pareja. Para Android, Windows y Linux.
 
 **Descargar:** https://remberv15.github.io/verdy/
 

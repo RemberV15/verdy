@@ -14,5 +14,10 @@
   "f": "Verdy-1.32.exe",
   "sz": 6005248,
   "sha": "bbc69fda598f81b8114d57ace244340721e77827c4930e277f7b338a7eceab03"
+ },
+ "lin": {
+  "f": "Verdy-1.32-linux.tar.gz",
+  "sz": 4653049,
+  "sha": "e6fc639afa74c356ec808975f7d91984022a6b995f15b6aa5242dc9c9249f6a9"
  }
 }
